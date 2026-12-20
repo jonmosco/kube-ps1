@@ -2,6 +2,8 @@
 
 ## [UNRELEASED]
 
+* Port `KUBE_PS1_HIDE_IF_NOCONTEXT`, initial fetch without a kubeconfig, missing-binary recovery, and symlink mtime detection fixes to fish.
+* Add fish regression tests, run them with `fish --no-config`, and install fish in CI.
 * Emit actual ANSI escape bytes when tput is unavailable.
 * Preserve empty color settings and skip their color/reset sequences.
 * Use printf instead of echo for prompt output.

@@ -9,10 +9,13 @@ jobs:
       - name: Setup BATS
         uses: mig4/setup-bats@v1
         with:
-          bats-version: 1.2.1
+          bats-version: 1.14.0
+
+      - name: Install fish
+        run: sudo apt-get update && sudo apt-get install -y fish
 
       - name: Check out code
         uses: actions/checkout@v1
 
       - name: kube-ps1 test
-        run: bats test/kube-ps1.bats 
+        run: bats test/kube-ps1.bats

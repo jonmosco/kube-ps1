@@ -249,3 +249,37 @@ load common
   [[ "$output" == *"active-namespace"* ]]
 }
 
+@test "fish fetches initially without a config and recovers after missing binary" {
+  command -v fish >/dev/null || skip "fish not installed"
+  run env HOME="${BATS_TEST_TMPDIR}/home" PATH="${BATS_TEST_DIRNAME}/fish:$PATH" KUBECONFIG= \
+    MOCK_CONTEXT=active-context MOCK_NS=active-ns \
+    fish --no-config "${BATS_TEST_DIRNAME}/fish/initial_fetch_recovery.fish" \
+      "${BATS_TEST_DIRNAME}/../kube-ps1.fish"
+  [ "$status" -eq 0 ]
+}
+
+@test "fish hide-if-no-context honors raw context availability" {
+  command -v fish >/dev/null || skip "fish not installed"
+  run env HOME="${BATS_TEST_TMPDIR}/home" PATH="${BATS_TEST_DIRNAME}/fish:$PATH" KUBECONFIG= \
+    MOCK_CONTEXT= MOCK_NS=orphan-ns \
+    fish --no-config "${BATS_TEST_DIRNAME}/fish/hide_no_context.fish" \
+      "${BATS_TEST_DIRNAME}/../kube-ps1.fish"
+  [ "$status" -eq 0 ]
+}
+
+@test "fish hide-if-no-context stays visible when formatter returns N/A" {
+  command -v fish >/dev/null || skip "fish not installed"
+  run env HOME="${BATS_TEST_TMPDIR}/home" PATH="${BATS_TEST_DIRNAME}/fish:$PATH" KUBECONFIG= \
+    MOCK_CONTEXT=active-context MOCK_NS=active-ns \
+    fish --no-config "${BATS_TEST_DIRNAME}/fish/hide_formatter_na.fish" \
+      "${BATS_TEST_DIRNAME}/../kube-ps1.fish"
+  [ "$status" -eq 0 ]
+}
+
+@test "fish detects symlink mtime changes" {
+  command -v fish >/dev/null || skip "fish not installed"
+  run env HOME="${BATS_TEST_TMPDIR}/home" KUBECONFIG= \
+    fish --no-config "${BATS_TEST_DIRNAME}/fish/symlink_mtime.fish" \
+      "${BATS_TEST_DIRNAME}/../kube-ps1.fish"
+  [ "$status" -eq 0 ]
+}

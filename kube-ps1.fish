@@ -124,6 +124,7 @@ end
 set -g _KUBE_PS1_KUBECONFIG_CACHE "$KUBECONFIG"
 set -g _KUBE_PS1_LAST_TIME 0
 set -g _KUBE_PS1_CFGFILES_READ_CACHE
+set -g _KUBE_PS1_HAS_CONTEXT false
 
 function _kube_ps1_color_fg
     set -l color $argv[1]
@@ -168,7 +169,19 @@ function _kube_ps1_file_newer_than
         end
     end
 
-    test "$mtime" -gt "$check_time"
+    test "$mtime" -gt "$check_time"; and return 0
+
+    # If the path is a symlink, also check the symlink's own mtime
+    if test -L "$file"
+        if test "$_KUBE_PS1_STAT_TYPE" = gnu
+            set mtime (stat -c %Y -- "$file")
+        else
+            set mtime (stat -f %m -- "$file")
+        end
+        test "$mtime" -gt "$check_time"; and return 0
+    end
+
+    return 1
 end
 
 function _kube_ps1_prompt_update
@@ -177,14 +190,19 @@ function _kube_ps1_prompt_update
     test "$KUBE_PS1_ENABLED" = "off"; and return $return_code
 
     if not _kube_ps1_binary_check "$KUBE_PS1_BINARY"
-        # No ability to fetch context/namespace; display N/A.
+        # Unable to determine context availability; preserve the existing
+        # BINARY-N/A prompt instead of treating it as no context.
         set -g KUBE_PS1_CONTEXT "BINARY-N/A"
         set -g KUBE_PS1_NAMESPACE "N/A"
+        set -e _KUBE_PS1_HAS_CONTEXT
+        # Refresh when the binary becomes available again.
+        set -g _KUBE_PS1_LAST_TIME 0
         return $return_code
     end
 
-    if test "$KUBECONFIG" != "$_KUBE_PS1_KUBECONFIG_CACHE"
-        # User changed KUBECONFIG; unconditionally refetch.
+    if test "$_KUBE_PS1_LAST_TIME" = 0; or test "$KUBECONFIG" != "$_KUBE_PS1_KUBECONFIG_CACHE"
+        # Fetch initially, even if no config file exists, and whenever the
+        # user changes KUBECONFIG.
         set -g _KUBE_PS1_KUBECONFIG_CACHE "$KUBECONFIG"
         _kube_ps1_get_ctx_ns
         return $return_code
@@ -211,20 +229,33 @@ function _kube_ps1_prompt_update
 end
 
 function _kube_ps1_get_context
-    if test "$KUBE_PS1_CONTEXT_ENABLE" = true
-        set -g KUBE_PS1_CONTEXT ($KUBE_PS1_BINARY config current-context 2>/dev/null)
-
-        if test -z "$KUBE_PS1_CONTEXT"
-            set -g KUBE_PS1_CONTEXT "N/A"
-        end
-
-        if test -n "$KUBE_PS1_CLUSTER_FUNCTION"
-            if functions -q "$KUBE_PS1_CLUSTER_FUNCTION"
-                set -g KUBE_PS1_CONTEXT ($KUBE_PS1_CLUSTER_FUNCTION "$KUBE_PS1_CONTEXT")
-            end
-        end
-    else
+    # Context availability must be detected even when context display is
+    # disabled but KUBE_PS1_HIDE_IF_NOCONTEXT is enabled.
+    if test "$KUBE_PS1_CONTEXT_ENABLE" != true; and test "$KUBE_PS1_HIDE_IF_NOCONTEXT" != true
         set -g KUBE_PS1_CONTEXT ""
+        return
+    end
+
+    set -g KUBE_PS1_CONTEXT ($KUBE_PS1_BINARY config current-context 2>/dev/null)
+
+    set -g _KUBE_PS1_HAS_CONTEXT false
+    if test -n "$KUBE_PS1_CONTEXT"
+        set -g _KUBE_PS1_HAS_CONTEXT true
+    end
+
+    if test "$KUBE_PS1_CONTEXT_ENABLE" != true
+        set -g KUBE_PS1_CONTEXT ""
+        return
+    end
+
+    if test -z "$KUBE_PS1_CONTEXT"
+        set -g KUBE_PS1_CONTEXT "N/A"
+    end
+
+    if test -n "$KUBE_PS1_CLUSTER_FUNCTION"
+        if functions -q "$KUBE_PS1_CLUSTER_FUNCTION"
+            set -g KUBE_PS1_CONTEXT ($KUBE_PS1_CLUSTER_FUNCTION "$KUBE_PS1_CONTEXT")
+        end
     end
 end
 
@@ -353,7 +384,7 @@ function kube_ps1 --description "Print the Kubernetes prompt status"
 
     test "$KUBE_PS1_ENABLED" = "off"; and return $last_status
 
-    if test "$KUBE_PS1_CONTEXT" = "N/A"; and test "$KUBE_PS1_HIDE_IF_NOCONTEXT" = true
+    if test "$KUBE_PS1_HIDE_IF_NOCONTEXT" = true; and test "$_KUBE_PS1_HAS_CONTEXT" = false
         return $last_status
     end
 

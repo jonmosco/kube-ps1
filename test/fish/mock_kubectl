@@ -1,0 +1,6 @@
+#!/bin/sh
+if [ "$2" = current-context ]; then
+  printf '%s' "${MOCK_CONTEXT-}"
+else
+  printf '%s' "${MOCK_NS-}"
+fi
