@@ -5,9 +5,10 @@ source "${BATS_TEST_DIRNAME}/../kube-ps1.sh" >/dev/null 2>/dev/null
 load common
 
 @test "kubeon with no arguments" {
-  run bash -c 'kubeon; echo "KUBE_PS1_ENABLED=$KUBE_PS1_ENABLED"'
-  echo "$output"
+  run bash -c 'set -e; source "$1" >/dev/null 2>&1; kubeon; printf "%s" "$KUBE_PS1_ENABLED"' \
+    _ "${BATS_TEST_DIRNAME}/../kube-ps1.sh"
   [ "$status" -eq 0 ]
+  [ "$output" = "on" ]
 }
 
 @test "kubeon with --help" {
@@ -29,9 +30,10 @@ load common
 }
 
 @test "kubeoff with no arguments" {
-  run bash -c 'kubeooff; echo "$KUBE_PS1_ENABLED"'
+  run bash -c 'set -e; source "$1" >/dev/null 2>&1; KUBE_PS1_ENABLED=on; kubeoff; printf "%s" "$KUBE_PS1_ENABLED"' \
+    _ "${BATS_TEST_DIRNAME}/../kube-ps1.sh"
   [ "$status" -eq 0 ]
-  [[ "$output" == *"off"* ]]
+  [ "$output" = "off" ]
 }
 
 @test "kubeoff with --help" {
@@ -84,7 +86,7 @@ load common
   [[ "$output" == *"⎈"* ]]
 }
 
-@test "export KUBE_PS1_SYMBOL=k8s returns 󱃾" {
+@test "export KUBE_PS1_SYMBOL_CUSTOM=k8s returns 󱃾" {
   export KUBE_PS1_SYMBOL_CUSTOM=k8s
   run _kube_ps1_symbol
   [ "$status" -eq 0 ]
@@ -92,7 +94,7 @@ load common
   [[ "$output" == *"󱃾"* ]]
 }
 
-@test "export KUBE_PS1_SYMBOL=img returns ☸️" {
+@test "export KUBE_PS1_SYMBOL_CUSTOM=img returns ☸️" {
   export KUBE_PS1_SYMBOL_CUSTOM=img
   run _kube_ps1_symbol
   [ "$status" -eq 0 ]
@@ -100,7 +102,7 @@ load common
   [[ "$output" == *"☸️"* ]]
 }
 
-@test "export KUBE_PS1_SYMBOL=oc returns " {
+@test "export KUBE_PS1_SYMBOL_CUSTOM=oc returns " {
   export KUBE_PS1_SYMBOL_CUSTOM=oc
   run _kube_ps1_symbol
   [ "$status" -eq 0 ]
@@ -133,7 +135,7 @@ load common
   export KUBE_PS1_BINARY=mock_kube_client
   export KUBE_PS1_CONTEXT_ENABLE=false
   export KUBE_PS1_HIDE_IF_NOCONTEXT=true
-  export HOME=/tmp/kube-ps1/no-home
+  export HOME="${BATS_TEST_TMPDIR}/no-home"
   unset KUBECONFIG
   _KUBE_PS1_KUBECONFIG_CACHE=
   _KUBE_PS1_LAST_TIME=0
