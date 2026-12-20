@@ -11,11 +11,14 @@ jobs:
         with:
           bats-version: 1.14.0
 
-      - name: Install fish
-        run: sudo apt-get update && sudo apt-get install -y fish
+      - name: Install fish and shellcheck
+        run: sudo apt-get update && sudo apt-get install -y fish shellcheck
 
       - name: Check out code
         uses: actions/checkout@v1
+
+      - name: ShellCheck
+        run: shellcheck -s bash kube-ps1.sh
 
       - name: kube-ps1 test
         run: bats test/kube-ps1.bats

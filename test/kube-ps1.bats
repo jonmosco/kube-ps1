@@ -249,6 +249,80 @@ load common
   [[ "$output" == *"active-namespace"* ]]
 }
 
+@test "_kube_ps1_config_files preserves paths with spaces and glob characters" {
+  export KUBECONFIG="/tmp/my config:/tmp/other *"
+  _kube_ps1_config_files
+  [ "${#_KUBE_PS1_CONFIG_FILES[@]}" -eq 2 ]
+  [ "${_KUBE_PS1_CONFIG_FILES[0]}" = "/tmp/my config" ]
+  [ "${_KUBE_PS1_CONFIG_FILES[1]}" = "/tmp/other *" ]
+}
+
+@test "zsh preserves KUBECONFIG paths with spaces and glob characters" {
+  command -v zsh >/dev/null || skip "zsh not installed"
+  run zsh -c '
+    source "$1" >/dev/null 2>&1
+    KUBECONFIG="/tmp/my config:/tmp/other *"
+    _kube_ps1_config_files
+    print -r -- "${#_KUBE_PS1_CONFIG_FILES[@]}"
+    for f in "${_KUBE_PS1_CONFIG_FILES[@]}"; do
+      print -r -- "[$f]"
+    done
+  ' _ "${BATS_TEST_DIRNAME}/../kube-ps1.sh"
+  [ "$status" -eq 0 ]
+  [[ "$output" == *$'2\n[/tmp/my config]\n[/tmp/other *]'* ]]
+}
+
+@test "prompt update watches kubeconfig files with spaces" {
+  run bash -c '
+    set -e
+    tmpdir=$(mktemp -d)
+    trap "rm -rf \"$tmpdir\"" EXIT
+    touch -t 200001010000 "$tmpdir/kube config"
+    export KUBECONFIG="$tmpdir/kube config"
+    export KUBE_PS1_BINARY=ls
+    source "$1" >/dev/null 2>&1
+    calls=0
+    _kube_ps1_get_context_ns() {
+      calls=$((calls + 1))
+      _KUBE_PS1_LAST_TIME=$(date +%s)
+      _KUBE_PS1_CFGFILES_READ_CACHE=":$KUBECONFIG"
+      KUBE_PS1_CONTEXT=ctx
+      KUBE_PS1_NAMESPACE=ns
+    }
+    _kube_ps1_prompt_update
+    _kube_ps1_prompt_update
+    [ "$calls" -eq 1 ]
+    touch -t 209901010000 "$tmpdir/kube config"
+    _kube_ps1_prompt_update
+    [ "$calls" -eq 2 ]
+  ' _ "${BATS_TEST_DIRNAME}/../kube-ps1.sh"
+  [ "$status" -eq 0 ]
+}
+
+@test "namespace lookup supports a binary path with spaces" {
+  run bash -c '
+    set -e
+    tmpdir=$(mktemp -d)
+    trap "rm -rf \"$tmpdir\"" EXIT
+    mkdir "$tmpdir/bin dir"
+    cat > "$tmpdir/bin dir/kubectl" <<"EOF"
+#!/bin/sh
+if [ "$2" = current-context ]; then
+  printf "ctx\n"
+else
+  printf "space-ns\n"
+fi
+EOF
+    chmod +x "$tmpdir/bin dir/kubectl"
+    export KUBECONFIG="$tmpdir/config"
+    export KUBE_PS1_BINARY="$tmpdir/bin dir/kubectl"
+    source "$1" >/dev/null 2>&1
+    _kube_ps1_get_context_ns
+    [ "$KUBE_PS1_NAMESPACE" = "space-ns" ]
+  ' _ "${BATS_TEST_DIRNAME}/../kube-ps1.sh"
+  [ "$status" -eq 0 ]
+}
+
 @test "fish fetches initially without a config and recovers after missing binary" {
   command -v fish >/dev/null || skip "fish not installed"
   run env HOME="${BATS_TEST_TMPDIR}/home" PATH="${BATS_TEST_DIRNAME}/fish:$PATH" KUBECONFIG= \
