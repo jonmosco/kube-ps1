@@ -1,7 +1,8 @@
 # kube-ps1 project CHANGELOG
 
-## [UNRELEASED]
+## 1.0.1
 
+* Documentation accuracy updates for fish-specific options, color behavior, and symbol options.
 * Preserve spaces and glob characters in `KUBECONFIG` paths and binary paths, and use native shell splitting without extra forks (reduces config-cache subshell forks from 1,000 to 0 per 1,000 prompt updates in bash/zsh).
 * Port `KUBE_PS1_HIDE_IF_NOCONTEXT`, initial fetch without a kubeconfig, missing-binary recovery, and symlink mtime detection fixes to fish.
 * Add fish regression tests, run them with `fish --no-config`, and install fish in CI.
