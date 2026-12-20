@@ -1,4 +1,12 @@
 # Spaceship custom section adapter for kube-ps1
+#
+# Spaceship owns PROMPT/RPROMPT and rewrites them on every prompt, so
+# PROMPT='$(kube_ps1)'$PROMPT does not work with the Spaceship theme.
+# Use this custom section instead.
+#
+# References:
+# - https://github.com/jonmosco/kube-ps1/issues/188
+# - https://github.com/spaceship-prompt/spaceship-prompt/issues/1426
 
 SPACESHIP_KUBE_PS1_SHOW="${SPACESHIP_KUBE_PS1_SHOW=true}"
 SPACESHIP_KUBE_PS1_ASYNC="${SPACESHIP_KUBE_PS1_ASYNC=false}"
