@@ -2,6 +2,7 @@
 
 ## [UNRELEASED]
 
+* Combine the kubectl context and namespace lookups into a single `kubectl config view` call.
 * Add a Spaceship custom-section adapter in `contrib/spaceship-kube-ps1.zsh` and document usage in `contrib/README.md`.
 * Remove the outdated Fig installation section from the README.
 

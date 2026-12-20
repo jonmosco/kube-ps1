@@ -150,10 +150,8 @@ load common
 
 @test "hide-if-no-context displays a namespace-only prompt with a context" {
   mock_kube_client() {
-    if [[ "$*" == "config current-context" ]]; then
-      printf 'active-context'
-    elif [[ "$*" == *"config view"* ]]; then
-      printf 'active-namespace'
+    if [[ "$*" == *"config view"* ]]; then
+      printf 'active-context\037active-namespace'
     fi
   }
 
@@ -182,8 +180,7 @@ load common
 
   mock_recovering_client() {
     case "$*" in
-      'config current-context') printf 'active-context' ;;
-      *) printf 'active-namespace' ;;
+      *'config view'*) printf 'active-context\037active-namespace' ;;
     esac
   }
 
@@ -200,8 +197,7 @@ load common
 
   mock_recovering_client() {
     case "$*" in
-      'config current-context') printf 'restored-context' ;;
-      *) printf 'restored-namespace' ;;
+      *'config view'*) printf 'restored-context\037restored-namespace' ;;
     esac
   }
 
@@ -225,10 +221,8 @@ load common
 
 @test "context customization does not affect context availability" {
   mock_kube_client() {
-    if [[ "$*" == "config current-context" ]]; then
-      printf 'active-context'
-    elif [[ "$*" == *"config view"* ]]; then
-      printf 'active-namespace'
+    if [[ "$*" == *"config view"* ]]; then
+      printf 'active-context\037active-namespace'
     fi
   }
   format_context_as_na() {
@@ -309,11 +303,7 @@ load common
     mkdir "$tmpdir/bin dir"
     cat > "$tmpdir/bin dir/kubectl" <<"EOF"
 #!/bin/sh
-if [ "$2" = current-context ]; then
-  printf "ctx\n"
-else
-  printf "space-ns\n"
-fi
+printf "ctx\037space-ns\n"
 EOF
     chmod +x "$tmpdir/bin dir/kubectl"
     export KUBECONFIG="$tmpdir/config"
@@ -321,6 +311,37 @@ EOF
     source "$1" >/dev/null 2>&1
     _kube_ps1_get_context_ns
     [ "$KUBE_PS1_NAMESPACE" = "space-ns" ]
+  ' _ "${BATS_TEST_DIRNAME}/../kube-ps1.sh"
+  [ "$status" -eq 0 ]
+}
+
+@test "context and namespace refresh uses a single kubectl call" {
+  run bash -c '
+    set -e
+    tmpdir=$(mktemp -d)
+    trap "rm -rf \"$tmpdir\"" EXIT
+    cat > "$tmpdir/kubectl" <<"EOF"
+#!/bin/sh
+printf "%s\n" "$*" >> "$KUBECTL_LOG"
+printf "ctx\037ns\n"
+EOF
+    chmod +x "$tmpdir/kubectl"
+    export KUBECTL_LOG="$tmpdir/calls.log"
+    export KUBE_PS1_BINARY="$tmpdir/kubectl"
+    export KUBECONFIG="$tmpdir/nonexistent"
+    source "$1" >/dev/null 2>&1
+
+    _kube_ps1_get_context_ns
+    [ "$KUBE_PS1_CONTEXT" = "ctx" ]
+    [ "$KUBE_PS1_NAMESPACE" = "ns" ]
+    [ "$(wc -l < "$KUBECTL_LOG")" -eq 1 ]
+
+    : > "$KUBECTL_LOG"
+    KUBE_PS1_CONTEXT_ENABLE=false
+    KUBE_PS1_NS_ENABLE=false
+    KUBE_PS1_HIDE_IF_NOCONTEXT=false
+    _kube_ps1_get_context_ns
+    [ ! -s "$KUBECTL_LOG" ]
   ' _ "${BATS_TEST_DIRNAME}/../kube-ps1.sh"
   [ "$status" -eq 0 ]
 }

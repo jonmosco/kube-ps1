@@ -228,55 +228,6 @@ function _kube_ps1_prompt_update
     return $return_code
 end
 
-function _kube_ps1_get_context
-    # Context availability must be detected even when context display is
-    # disabled but KUBE_PS1_HIDE_IF_NOCONTEXT is enabled.
-    if test "$KUBE_PS1_CONTEXT_ENABLE" != true; and test "$KUBE_PS1_HIDE_IF_NOCONTEXT" != true
-        set -g KUBE_PS1_CONTEXT ""
-        return
-    end
-
-    set -g KUBE_PS1_CONTEXT ($KUBE_PS1_BINARY config current-context 2>/dev/null)
-
-    set -g _KUBE_PS1_HAS_CONTEXT false
-    if test -n "$KUBE_PS1_CONTEXT"
-        set -g _KUBE_PS1_HAS_CONTEXT true
-    end
-
-    if test "$KUBE_PS1_CONTEXT_ENABLE" != true
-        set -g KUBE_PS1_CONTEXT ""
-        return
-    end
-
-    if test -z "$KUBE_PS1_CONTEXT"
-        set -g KUBE_PS1_CONTEXT "N/A"
-    end
-
-    if test -n "$KUBE_PS1_CLUSTER_FUNCTION"
-        if functions -q "$KUBE_PS1_CLUSTER_FUNCTION"
-            set -g KUBE_PS1_CONTEXT ($KUBE_PS1_CLUSTER_FUNCTION "$KUBE_PS1_CONTEXT")
-        end
-    end
-end
-
-function _kube_ps1_get_ns
-    if test "$KUBE_PS1_NS_ENABLE" = true
-        set -g KUBE_PS1_NAMESPACE ($KUBE_PS1_BINARY config view --minify --output 'jsonpath={..namespace}' 2>/dev/null)
-
-        if test -z "$KUBE_PS1_NAMESPACE"
-            set -g KUBE_PS1_NAMESPACE "N/A"
-        end
-
-        if test -n "$KUBE_PS1_NAMESPACE_FUNCTION"
-            if functions -q "$KUBE_PS1_NAMESPACE_FUNCTION"
-                set -g KUBE_PS1_NAMESPACE ($KUBE_PS1_NAMESPACE_FUNCTION "$KUBE_PS1_NAMESPACE")
-            end
-        end
-    else
-        set -g KUBE_PS1_NAMESPACE ""
-    end
-end
-
 function _kube_ps1_get_ctx_ns
     # Set the command time
     set -g _KUBE_PS1_LAST_TIME (date +%s)
@@ -291,8 +242,62 @@ function _kube_ps1_get_ctx_ns
         end
     end
 
-    _kube_ps1_get_context
-    _kube_ps1_get_ns
+    # Skip kubectl entirely when neither context nor namespace is needed.
+    if test "$KUBE_PS1_CONTEXT_ENABLE" != true; and test "$KUBE_PS1_HIDE_IF_NOCONTEXT" != true; and test "$KUBE_PS1_NS_ENABLE" != true
+        set -g KUBE_PS1_CONTEXT ""
+        set -g KUBE_PS1_NAMESPACE ""
+        return
+    end
+
+    set -l output ($KUBE_PS1_BINARY config view --minify --output 'jsonpath={.current-context}{"\u001f"}{..namespace}' 2>/dev/null)
+    set -l context ""
+    set -l namespace ""
+    if test (count $output) -gt 0
+        set -l fields (string split \x1f -- "$output")
+        if test (count $fields) -ge 1
+            set context "$fields[1]"
+        end
+        if test (count $fields) -ge 2
+            set namespace "$fields[2]"
+        end
+    end
+
+    set -g _KUBE_PS1_HAS_CONTEXT false
+    if test -n "$context"
+        set -g _KUBE_PS1_HAS_CONTEXT true
+    end
+
+    if test "$KUBE_PS1_CONTEXT_ENABLE" = true
+        if test -n "$context"
+            set -g KUBE_PS1_CONTEXT "$context"
+        else
+            set -g KUBE_PS1_CONTEXT "N/A"
+        end
+
+        if test -n "$KUBE_PS1_CLUSTER_FUNCTION"
+            if functions -q "$KUBE_PS1_CLUSTER_FUNCTION"
+                set -g KUBE_PS1_CONTEXT ($KUBE_PS1_CLUSTER_FUNCTION "$KUBE_PS1_CONTEXT")
+            end
+        end
+    else
+        set -g KUBE_PS1_CONTEXT ""
+    end
+
+    if test "$KUBE_PS1_NS_ENABLE" = true
+        if test -n "$namespace"
+            set -g KUBE_PS1_NAMESPACE "$namespace"
+        else
+            set -g KUBE_PS1_NAMESPACE "N/A"
+        end
+
+        if test -n "$KUBE_PS1_NAMESPACE_FUNCTION"
+            if functions -q "$KUBE_PS1_NAMESPACE_FUNCTION"
+                set -g KUBE_PS1_NAMESPACE ($KUBE_PS1_NAMESPACE_FUNCTION "$KUBE_PS1_NAMESPACE")
+            end
+        end
+    else
+        set -g KUBE_PS1_NAMESPACE ""
+    end
 end
 
 function _kube_ps1_symbol

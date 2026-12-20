@@ -314,45 +314,6 @@ _kube_ps1_prompt_update() {
   return $return_code
 }
 
-_kube_ps1_get_context() {
-  local context
-
-  # Context availability must be detected even when context display is
-  # disabled but KUBE_PS1_HIDE_IF_NOCONTEXT is enabled.
-  if [[ "${KUBE_PS1_CONTEXT_ENABLE}" != true ]] &&
-     [[ "${KUBE_PS1_HIDE_IF_NOCONTEXT}" != true ]]; then
-    KUBE_PS1_CONTEXT=
-    return
-  fi
-
-  context="$("${KUBE_PS1_BINARY}" config current-context 2>/dev/null)"
-
-  _KUBE_PS1_HAS_CONTEXT=false
-  [[ -n "${context}" ]] && _KUBE_PS1_HAS_CONTEXT=true
-
-  if [[ "${KUBE_PS1_CONTEXT_ENABLE}" != true ]]; then
-    KUBE_PS1_CONTEXT=
-    return
-  fi
-
-  KUBE_PS1_CONTEXT="${context:-N/A}"
-
-  if [[ -n "${KUBE_PS1_CLUSTER_FUNCTION}" ]]; then
-    KUBE_PS1_CONTEXT="$("${KUBE_PS1_CLUSTER_FUNCTION}" "${KUBE_PS1_CONTEXT}")"
-  fi
-}
-
-_kube_ps1_get_ns() {
-  if [[ "${KUBE_PS1_NS_ENABLE}" == true ]]; then
-    KUBE_PS1_NAMESPACE="$("${KUBE_PS1_BINARY}" config view --minify --output 'jsonpath={..namespace}' 2>/dev/null)"
-    KUBE_PS1_NAMESPACE="${KUBE_PS1_NAMESPACE:-N/A}"
-
-    if [[ -n "${KUBE_PS1_NAMESPACE_FUNCTION}" ]]; then
-        KUBE_PS1_NAMESPACE="$("${KUBE_PS1_NAMESPACE_FUNCTION}" "${KUBE_PS1_NAMESPACE}")"
-    fi
-  fi
-}
-
 _kube_ps1_get_context_ns() {
   # Set the command time
   if [[ "${_KUBE_PS1_SHELL}" == "bash" ]]; then
@@ -373,8 +334,42 @@ _kube_ps1_get_context_ns() {
     [[ -r "${conf}" ]] && _KUBE_PS1_CFGFILES_READ_CACHE+=":${conf}"
   done
 
-  _kube_ps1_get_context
-  _kube_ps1_get_ns
+  # Skip kubectl entirely when neither context nor namespace is needed.
+  if [[ "${KUBE_PS1_CONTEXT_ENABLE}" != true ]] &&
+     [[ "${KUBE_PS1_HIDE_IF_NOCONTEXT}" != true ]] &&
+     [[ "${KUBE_PS1_NS_ENABLE}" != true ]]; then
+    KUBE_PS1_CONTEXT=
+    KUBE_PS1_NAMESPACE=
+    return
+  fi
+
+  local output context namespace
+  # Use ASCII unit separator so empty fields and whitespace in names survive.
+  output="$("${KUBE_PS1_BINARY}" config view --minify --output 'jsonpath={.current-context}{"\u001f"}{..namespace}' 2>/dev/null)"
+  IFS=$'\x1f' read -r context namespace <<< "${output}"
+
+  _KUBE_PS1_HAS_CONTEXT=false
+  [[ -n "${context}" ]] && _KUBE_PS1_HAS_CONTEXT=true
+
+  if [[ "${KUBE_PS1_CONTEXT_ENABLE}" == true ]]; then
+    KUBE_PS1_CONTEXT="${context:-N/A}"
+
+    if [[ -n "${KUBE_PS1_CLUSTER_FUNCTION}" ]]; then
+      KUBE_PS1_CONTEXT="$("${KUBE_PS1_CLUSTER_FUNCTION}" "${KUBE_PS1_CONTEXT}")"
+    fi
+  else
+    KUBE_PS1_CONTEXT=
+  fi
+
+  if [[ "${KUBE_PS1_NS_ENABLE}" == true ]]; then
+    KUBE_PS1_NAMESPACE="${namespace:-N/A}"
+
+    if [[ -n "${KUBE_PS1_NAMESPACE_FUNCTION}" ]]; then
+      KUBE_PS1_NAMESPACE="$("${KUBE_PS1_NAMESPACE_FUNCTION}" "${KUBE_PS1_NAMESPACE}")"
+    fi
+  else
+    KUBE_PS1_NAMESPACE=
+  fi
 }
 
 # Set kube-ps1 shell defaults
