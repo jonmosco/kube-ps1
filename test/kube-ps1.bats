@@ -325,6 +325,44 @@ EOF
   [ "$status" -eq 0 ]
 }
 
+@test "spaceship adapter exposes kube-ps1 as a custom section" {
+  command -v zsh >/dev/null || skip "zsh not installed"
+  run zsh -f -c '
+    source "$1" >/dev/null 2>&1
+    source "$2" >/dev/null 2>&1
+    _kube_ps1_prompt_update() { :; }
+    KUBE_PS1_ENABLED=on
+    KUBE_PS1_CONTEXT=ctx
+    KUBE_PS1_NAMESPACE=ns
+    KUBE_PS1_SYMBOL_ENABLE=false
+    KUBE_PS1_CONTEXT_ENABLE=true
+    KUBE_PS1_NS_ENABLE=true
+    KUBE_PS1_PREFIX="("
+    KUBE_PS1_SUFFIX=")"
+    KUBE_PS1_DIVIDER=":"
+    KUBE_PS1_CTX_COLOR=""
+    KUBE_PS1_NS_COLOR=""
+    spaceship::section::v4() { print -r -- "SECTION:$*"; }
+
+    out=$(spaceship_kube_ps1)
+    print -r -- "out=$out"
+
+    SPACESHIP_KUBE_PS1_SHOW=false
+    hidden=$(spaceship_kube_ps1)
+    print -r -- "hidden=[$hidden]"
+
+    SPACESHIP_KUBE_PS1_SHOW=true
+    kube_ps1() { :; }
+    empty=$(spaceship_kube_ps1)
+    print -r -- "empty=[$empty]"
+  ' _ "${BATS_TEST_DIRNAME}/../kube-ps1.sh" "${BATS_TEST_DIRNAME}/../contrib/spaceship-kube-ps1.zsh"
+  [ "$status" -eq 0 ]
+  [[ "$output" == *"SECTION:--color white"* ]]
+  [[ "$output" == *"(ctx:ns)"* ]]
+  [[ "$output" == *"hidden=[]"* ]]
+  [[ "$output" == *"empty=[]"* ]]
+}
+
 @test "fish fetches initially without a config and recovers after missing binary" {
   command -v fish >/dev/null || skip "fish not installed"
   run env HOME="${BATS_TEST_TMPDIR}/home" PATH="${BATS_TEST_DIRNAME}/fish:$PATH" KUBECONFIG= \

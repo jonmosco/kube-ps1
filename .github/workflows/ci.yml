@@ -11,8 +11,8 @@ jobs:
         with:
           bats-version: 1.14.0
 
-      - name: Install fish and shellcheck
-        run: sudo apt-get update && sudo apt-get install -y fish shellcheck
+      - name: Install fish, shellcheck, and zsh
+        run: sudo apt-get update && sudo apt-get install -y fish shellcheck zsh
 
       - name: Check out code
         uses: actions/checkout@v1

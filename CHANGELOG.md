@@ -1,5 +1,9 @@
 # kube-ps1 project CHANGELOG
 
+## [UNRELEASED]
+
+* Add a Spaceship custom-section adapter in `contrib/spaceship-kube-ps1.zsh` and document usage.
+
 ## 1.0.1
 
 * Documentation accuracy updates for fish-specific options, color behavior, and symbol options.
