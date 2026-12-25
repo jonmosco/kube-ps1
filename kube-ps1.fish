@@ -32,6 +32,10 @@ if not set -q KUBE_PS1_SYMBOL_PADDING
     set -g KUBE_PS1_SYMBOL_PADDING false
 end
 
+if not set -q KUBE_PS1_SYMBOL_CUSTOM
+    set -g KUBE_PS1_SYMBOL_CUSTOM ""
+end
+
 if not set -q KUBE_PS1_SYMBOL_USE_IMG
     set -g KUBE_PS1_SYMBOL_USE_IMG false
 end
@@ -306,16 +310,41 @@ function _kube_ps1_symbol
     set -l KUBE_PS1_SYMBOL \u2638
     set -l symbol_color "$KUBE_PS1_SYMBOL_COLOR"
 
-    if test "$KUBE_PS1_SYMBOL_USE_IMG" = true
-        set KUBE_PS1_SYMBOL "$KUBE_PS1_SYMBOL_IMG"
-    end
+    if test -n "$KUBE_PS1_SYMBOL_CUSTOM"
+        switch "$KUBE_PS1_SYMBOL_CUSTOM"
+            case img
+                set KUBE_PS1_SYMBOL "$KUBE_PS1_SYMBOL_IMG"
+                set symbol_color ""
+            case k8s
+                set KUBE_PS1_SYMBOL \Uf10fe
+            case k3s
+                set KUBE_PS1_SYMBOL \ue811
+                if test "$KUBE_PS1_SYMBOL_COLOR" = blue
+                    set symbol_color ffc61c
+                end
+            case oc
+                set KUBE_PS1_SYMBOL \ue7b7
+                set symbol_color red
+            case rancher
+                set KUBE_PS1_SYMBOL \ue884
+                if test "$KUBE_PS1_SYMBOL_COLOR" = blue
+                    set symbol_color 2453ff
+                end
+            case '*'
+                set KUBE_PS1_SYMBOL "$KUBE_PS1_SYMBOL_CUSTOM"
+        end
+    else
+        if test "$KUBE_PS1_SYMBOL_USE_IMG" = true
+            set KUBE_PS1_SYMBOL "$KUBE_PS1_SYMBOL_IMG"
+        end
 
-    # OpenShift glyph
-    # NOTE: this requires a patched "Nerd" font to work
-    # https://www.nerdfonts.com/
-    if test "$KUBE_PS1_SYMBOL_OC_IMG" = true
-        set KUBE_PS1_SYMBOL \ue7b7
-        set symbol_color red
+        # OpenShift glyph
+        # NOTE: this requires a patched "Nerd" font to work
+        # https://www.nerdfonts.com/
+        if test "$KUBE_PS1_SYMBOL_OC_IMG" = true
+            set KUBE_PS1_SYMBOL \ue7b7
+            set symbol_color red
+        end
     end
 
     set -l output (_kube_ps1_color_fg "$symbol_color" "$KUBE_PS1_SYMBOL")

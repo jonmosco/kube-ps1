@@ -166,27 +166,32 @@ kubeoff -g : turn off kube-ps1 status globally
 
 ## Symbol
 
-The default symbols are UTF8 and should work with most fonts. If you want to use the Kubernetes and OpenShift
-glyphs, you need to install a patched font that contains the glyph. [Nerd Fonts](https://www.nerdfonts.com/) provides both glyphs. Follow their installation instructions to install the patched font.
+The default symbols are UTF8 and should work with most fonts. If you want to use the Kubernetes, K3s, OpenShift, or Rancher
+glyphs, you need to install a patched font that contains the glyph. [Nerd Fonts](https://www.nerdfonts.com/) provides these glyphs. Follow their installation instructions to install the patched font.
 
-`KUBE_PS1_SYMBOL_CUSTOM` options (bash/zsh)
+`KUBE_PS1_SYMBOL_CUSTOM` options:
 
 | Options | Symbol | Description |
 | ------------- | ------ | ----------- |
-| default (empty string) | ⎈ | Default symbol (Unicode `\u2388`) |
+| default (empty string) | ⎈ | Default symbol in bash/zsh (Unicode `\u2388`); `☸` in fish (Unicode `\u2638`) |
 | img | ☸️ | Symbol often used to represent Kubernetes (Unicode `\u2638`) |
 | oc | ![openshift-glyph](img/openshift-glyph.png) | Symbol representing OpenShift (Unicode `\ue7b7`) |
 | k8s | ![k8s-glyph](img/k8s-glyph.png) | Symbol representing Kubernetes (Unicode `\Uf10fe`) |
+| k3s |  | Symbol representing K3s in K3s yellow (Unicode `\ue811`) |
+| rancher |  | Symbol representing Rancher in Rancher blue (Unicode `\ue884`) |
+| `<custom>` | Any string | Any custom symbol or glyph (e.g., `🚀` or `$'\ue884'`) |
 
-To set the symbol to one of the custom glyphs, add the following to your `~/.bashrc` or `~/.zshrc`:
+To set the symbol to one of the presets or your own custom string, add the following to your `~/.bashrc`, `~/.zshrc`, or `~/.config/fish/config.fish`:
 
 ```sh
 KUBE_PS1_SYMBOL_CUSTOM=img
+# or any custom symbol:
+KUBE_PS1_SYMBOL_CUSTOM="🚀"
 ```
 
 To set the symbol to the default, set `KUBE_PS1_SYMBOL_CUSTOM` to an empty string.
 
-For fish, use `KUBE_PS1_SYMBOL_USE_IMG=true` to display `☸️`, `KUBE_PS1_SYMBOL_OC_IMG=true` to display the OpenShift glyph, or `KUBE_PS1_SYMBOL_IMG` to customize the image symbol. The fish default symbol is `☸` (Unicode `\u2638`); `KUBE_PS1_SYMBOL_CUSTOM` is not used by fish.
+Fish also supports `KUBE_PS1_SYMBOL_USE_IMG=true` to display `KUBE_PS1_SYMBOL_IMG` (default `☸️`) and `KUBE_PS1_SYMBOL_OC_IMG=true` to display the OpenShift glyph when `KUBE_PS1_SYMBOL_CUSTOM` is empty.
 
 Heres a demo of the symbols in action:
 ![kube-ps1-symbols](img/kube-ps1-symbol-demo.gif)
@@ -210,7 +215,7 @@ The default settings can be overridden in `~/.bashrc`, `~/.zshrc`, or `~/.config
 | `KUBE_PS1_PREFIX` | `(` | Prompt opening character |
 | `KUBE_PS1_SYMBOL_ENABLE` | `true` | Display the prompt Symbol. If set to `false`, this will also disable `KUBE_PS1_SEPARATOR` |
 | `KUBE_PS1_SYMBOL_PADDING` | `false` | Adds a space (padding) after the symbol to prevent clobbering prompt characters |
-| `KUBE_PS1_SYMBOL_CUSTOM` | `⎈` | Change the default prompt symbol. Unicode `\u2388`. Options are `k8s`, `img`, `oc` (bash/zsh only) |
+| `KUBE_PS1_SYMBOL_CUSTOM` | `⎈` | Change the default prompt symbol. Presets are `k8s`, `k3s`, `img`, `oc`, `rancher`, or any custom string |
 | `KUBE_PS1_SYMBOL_USE_IMG` | `false` | Fish only: use `☸️` as the symbol |
 | `KUBE_PS1_SYMBOL_OC_IMG` | `false` | Fish only: use the OpenShift glyph as the symbol |
 | `KUBE_PS1_SYMBOL_IMG` | `☸️` | Fish only: symbol used when `KUBE_PS1_SYMBOL_USE_IMG` is `true` |

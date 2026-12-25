@@ -175,50 +175,61 @@ _kube_ps1_symbol() {
 
   local symbol=""
   local symbol_default=$'\u2388'
-  local symbol_img="☸️" 
+  local symbol_img="☸️"
   local k8s_glyph=$'\Uf10fe'
   local k8s_symbol_color=blue
+  local k3s_glyph=$'\ue811'
+  local k3s_symbol_color="${KUBE_PS1_SYMBOL_COLOR:-220}"
   local oc_glyph=$'\ue7b7'
   local oc_symbol_color=red
+  local rancher_glyph=$'\ue884'
+  local rancher_symbol_color="${KUBE_PS1_SYMBOL_COLOR:-27}"
   local custom_symbol_color="${KUBE_PS1_SYMBOL_COLOR:-$k8s_symbol_color}"
   local KUBE_PS1_RESET_COLOR="${_KUBE_PS1_OPEN_ESC}${_KUBE_PS1_DEFAULT_FG}${_KUBE_PS1_CLOSE_ESC}"
 
   # Choose the symbol based on the provided argument or environment variable
   case "${symbol_arg}" in
+    "")
+      case "${_KUBE_PS1_SHELL}" in
+        bash)
+          if ((BASH_VERSINFO[0] >= 4)) && [[ $'\u2388' != "\\u2388" ]]; then
+            symbol="$(_kube_ps1_color_fg "${custom_symbol_color}")${symbol_default}${KUBE_PS1_RESET_COLOR}"
+          else
+            symbol=$'\xE2\x8E\x88'
+          fi
+          ;;
+        zsh)
+          symbol="$(_kube_ps1_color_fg "${custom_symbol_color}")${symbol_default}${KUBE_PS1_RESET_COLOR}"
+          ;;
+        *)
+          symbol="k8s"
+      esac
+      ;;
     "img")
       symbol="${symbol_img}"
       ;;
     "k8s")
       symbol="$(_kube_ps1_color_fg "${custom_symbol_color}")${k8s_glyph}${KUBE_PS1_RESET_COLOR}"
       ;;
+    "k3s")
+      symbol="$(_kube_ps1_color_fg "${k3s_symbol_color}")${k3s_glyph}${KUBE_PS1_RESET_COLOR}"
+      ;;
     "oc")
       symbol="$(_kube_ps1_color_fg "${oc_symbol_color}")${oc_glyph}${KUBE_PS1_RESET_COLOR}"
       ;;
+    "rancher")
+      symbol="$(_kube_ps1_color_fg "${rancher_symbol_color}")${rancher_glyph}${KUBE_PS1_RESET_COLOR}"
+      ;;
     *)
-      case "${_KUBE_PS1_SHELL}" in
-        bash)
-          if ((BASH_VERSINFO[0] >= 4)) && [[ $'\u2388' != "\\u2388" ]]; then
-            symbol="$(_kube_ps1_color_fg "${custom_symbol_color}")${symbol_default}${KUBE_PS1_RESET_COLOR}"
-            symbol_img=$'\u2638\ufe0f'
-          else
-            symbol=$'\xE2\x8E\x88'
-            symbol_img=$'\xE2\x98\xB8'
-          fi
-          ;;
-        zsh)
-          symbol="$(_kube_ps1_color_fg "${custom_symbol_color}")${symbol_default}${KUBE_PS1_RESET_COLOR}"
-          symbol_img="☸️"
-          ;;
-        *)
-          symbol="k8s"
-      esac
+      symbol="$(_kube_ps1_color_fg "${custom_symbol_color}")${symbol_arg}${KUBE_PS1_RESET_COLOR}"
+      ;;
   esac
 
   # Append padding if enabled
   if [[ "${KUBE_PS1_SYMBOL_PADDING}" == true ]]; then
-    echo "${symbol} "
+    printf '%s\n' "${symbol} "
   else
-    echo "${symbol}"
+    printf '%s\n' "${symbol}"
   fi
 }
 

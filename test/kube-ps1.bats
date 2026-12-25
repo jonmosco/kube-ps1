@@ -110,6 +110,54 @@ load common
   [[ "$output" == *""* ]]
 }
 
+@test "export KUBE_PS1_SYMBOL_CUSTOM=k3s returns  in K3s yellow" {
+  export KUBE_PS1_SYMBOL_CUSTOM=k3s
+  _KUBE_PS1_TPUT_AVAILABLE=false
+  run _kube_ps1_symbol
+  [ "$status" -eq 0 ]
+  [[ "$output" == *""* ]]
+  [[ "$output" == *"[38;5;220m"* ]]
+}
+
+@test "export KUBE_PS1_SYMBOL_CUSTOM=rancher returns  in Rancher blue" {
+  export KUBE_PS1_SYMBOL_CUSTOM=rancher
+  _KUBE_PS1_TPUT_AVAILABLE=false
+  run _kube_ps1_symbol
+  [ "$status" -eq 0 ]
+  [[ "$output" == *""* ]]
+  [[ "$output" == *"[38;5;27m"* ]]
+}
+
+@test "export KUBE_PS1_SYMBOL_CUSTOM accepts arbitrary custom symbols in bash and zsh" {
+  export KUBE_PS1_SYMBOL_CUSTOM="🚀"
+  run _kube_ps1_symbol
+  [ "$status" -eq 0 ]
+  [[ "$output" == *"🚀"* ]]
+
+  export KUBE_PS1_SYMBOL_CUSTOM="-k3s"
+  export KUBE_PS1_SYMBOL_COLOR=default
+  run _kube_ps1_symbol
+  [ "$status" -eq 0 ]
+  [[ "$output" == "-k3s"* ]]
+
+  unset KUBE_PS1_SYMBOL_COLOR
+  if command -v zsh >/dev/null; then
+    run zsh -f -c '
+      source "$1" >/dev/null 2>&1
+      KUBE_PS1_SYMBOL_CUSTOM=k3s
+      print -r -- "$(_kube_ps1_symbol)"
+      KUBE_PS1_SYMBOL_CUSTOM=rancher
+      print -r -- "$(_kube_ps1_symbol)"
+      KUBE_PS1_SYMBOL_CUSTOM="🚀"
+      print -r -- "$(_kube_ps1_symbol)"
+    ' _ "${BATS_TEST_DIRNAME}/../kube-ps1.sh"
+    [ "$status" -eq 0 ]
+    [[ "$output" == *"%F{220}"*$'\xee\xa0\x91'* ]]
+    [[ "$output" == *"%F{27}"*$'\xee\xa2\x84'* ]]
+    [[ "$output" == *"🚀"* ]]
+  fi
+}
+
 @test "kube_ps1 returns correct prompt when enabled" {
   export KUBE_PS1_ENABLED="on"
   export KUBE_PS1_CONTEXT="minikube"
@@ -415,6 +463,15 @@ EOF
   command -v fish >/dev/null || skip "fish not installed"
   run env HOME="${BATS_TEST_TMPDIR}/home" KUBECONFIG= \
     fish --no-config "${BATS_TEST_DIRNAME}/fish/symlink_mtime.fish" \
+      "${BATS_TEST_DIRNAME}/../kube-ps1.fish"
+  [ "$status" -eq 0 ]
+}
+
+@test "fish supports rancher preset and arbitrary KUBE_PS1_SYMBOL_CUSTOM" {
+  command -v fish >/dev/null || skip "fish not installed"
+  run env HOME="${BATS_TEST_TMPDIR}/home" PATH="${BATS_TEST_DIRNAME}/fish:$PATH" KUBECONFIG= \
+    MOCK_CONTEXT=active-context MOCK_NS=active-ns \
+    fish --no-config "${BATS_TEST_DIRNAME}/fish/custom_symbol.fish" \
       "${BATS_TEST_DIRNAME}/../kube-ps1.fish"
   [ "$status" -eq 0 ]
 }
