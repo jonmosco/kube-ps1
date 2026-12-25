@@ -177,8 +177,8 @@ glyphs, you need to install a patched font that contains the glyph. [Nerd Fonts]
 | img | ☸️ | Symbol often used to represent Kubernetes (Unicode `\u2638`) |
 | oc | ![openshift-glyph](img/openshift-glyph.png) | Symbol representing OpenShift (Unicode `\ue7b7`) |
 | k8s | ![k8s-glyph](img/k8s-glyph.png) | Symbol representing Kubernetes (Unicode `\Uf10fe`) |
-| k3s |  | Symbol representing K3s in K3s yellow (Unicode `\ue811`) |
-| rancher |  | Symbol representing Rancher in Rancher blue (Unicode `\ue884`) |
+| k3s | ![k3s-glyph](img/k3s-glyph.png) | Symbol representing K3s in K3s yellow (Unicode `\ue811`) |
+| rancher | ![rancher-glyph](img/rancher-glyph.png) | Symbol representing Rancher in Rancher blue (Unicode `\ue884`) |
 | `<custom>` | Any string | Any custom symbol or glyph (e.g., `🚀` or `$'\ue884'`) |
 
 To set the symbol to one of the presets or your own custom string, add the following to your `~/.bashrc`, `~/.zshrc`, or `~/.config/fish/config.fish`:
