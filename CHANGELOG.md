@@ -2,6 +2,11 @@
 
 ## [UNRELEASED]
 
+## 1.0.2
+
+* Refresh the context and namespace when changing directories with relative KUBECONFIG paths in Bash, Zsh, and Fish.
+* Add Rancher and K3s symbol presets and support custom symbols.
+
 * Combine the kubectl context and namespace lookups into a single `kubectl config view` call.
 * Add a Spaceship custom-section adapter in `contrib/spaceship-kube-ps1.zsh` and document usage in `contrib/README.md`.
 * Remove the outdated Fig installation section from the README.

@@ -152,7 +152,14 @@ end
 
 function _kube_ps1_get_kubeconfig
     if test -n "$KUBECONFIG"
-        _kube_ps1_split_config "$KUBECONFIG"
+        # Include the working directory in cache keys for relative paths.
+        for conf in (_kube_ps1_split_config "$KUBECONFIG")
+            test -n "$conf"; or continue
+            if not string match -q '/*' -- "$conf"
+                set conf "$PWD/$conf"
+            end
+            printf '%s\n' "$conf"
+        end
     else
         echo "$HOME/.kube/config"
     end

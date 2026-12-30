@@ -235,15 +235,24 @@ _kube_ps1_symbol() {
 
 _kube_ps1_config_files() {
   local config_path="${KUBECONFIG:-${HOME}/.kube/config}"
+  local conf
+  local -a config_files
   _KUBE_PS1_CONFIG_FILES=()
 
   if [[ "${_KUBE_PS1_SHELL}" == "zsh" ]]; then
     # shellcheck disable=SC2296 # zsh-specific parameter expansion
-    _KUBE_PS1_CONFIG_FILES=("${(@s.:.)config_path}")
+    config_files=("${(@s.:.)config_path}")
   else
     local IFS=:
-    read -r -a _KUBE_PS1_CONFIG_FILES <<< "${config_path}"
+    read -r -a config_files <<< "${config_path}"
   fi
+
+  # Include the working directory in cache keys for relative paths.
+  for conf in "${config_files[@]}"; do
+    [[ -z "${conf}" ]] && continue
+    [[ "${conf}" == /* ]] || conf="${PWD}/${conf}"
+    _KUBE_PS1_CONFIG_FILES+=("${conf}")
+  done
 }
 
 _kube_ps1_file_newer_than() {

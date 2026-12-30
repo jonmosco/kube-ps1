@@ -475,3 +475,47 @@ EOF
       "${BATS_TEST_DIRNAME}/../kube-ps1.fish"
   [ "$status" -eq 0 ]
 }
+
+@test "changing directories refreshes relative and mixed KUBECONFIG paths only" {
+  export HOME="$BATS_TEST_TMPDIR"
+  export KUBE_PS1_BINARY="$HOME/mock-kubectl"
+  mkdir "$HOME/dev" "$HOME/prod"
+  echo dev > "$HOME/dev/config"
+  echo prod > "$HOME/prod/config"
+  touch -t 200001010000 "$HOME/dev/config" "$HOME/prod/config" "$KUBECONFIG"
+  cat > "$KUBE_PS1_BINARY" <<'MOCK'
+#!/bin/sh
+echo lookup >> "$HOME/calls"
+cat config
+MOCK
+  chmod +x "$KUBE_PS1_BINARY"
+  local shell script paths
+  local -a options
+  for shell in bash zsh fish; do
+    command -v "$shell" >/dev/null || continue
+    options=()
+    script="$BATS_TEST_DIRNAME/../kube-ps1.sh"
+    if [[ "$shell" == fish ]]; then
+      script="$BATS_TEST_DIRNAME/../kube-ps1.fish"
+      options=(--no-config)
+    fi
+    for paths in ./config "$HOME/kubeconfig:config" "$HOME/kubeconfig"; do
+      : > "$HOME/calls"
+      run env KUBECONFIG="$paths" SCRIPT="$script" "$shell" "${options[@]}" -c '
+        source "$SCRIPT"
+        cd "$HOME/dev"
+        _kube_ps1_prompt_update
+        echo "$KUBE_PS1_CONTEXT"
+        cd "$HOME/prod"
+        _kube_ps1_prompt_update
+        echo "$KUBE_PS1_CONTEXT"
+      '
+      [ "$status" -eq 0 ]
+      if [[ "$paths" == "$HOME/kubeconfig" ]]; then
+        [ "$(wc -l < "$HOME/calls")" -eq 1 ]
+      else
+        [ "$output" = $'dev\nprod' ]
+      fi
+    done
+  done
+}
